@@ -1430,7 +1430,7 @@ body {
 .chess-taken {
   display: flex;
   min-width: 0;
-  padding: 4px 10px 4px 6px;
+  padding: 4px 13px 4px 6px;
   background: #fde4f2; /* light like the board, so dark pieces stand out */
   border: 2px solid #ff85c2;
   border-radius: 14px;
@@ -1458,10 +1458,9 @@ body {
 
 .chess-hint {
   flex: none;
-  margin-left: auto;
   font-size: 26px;
   line-height: 1;
-  padding: 8px 18px;
+  padding: 8px clamp(8px, 3vw, 18px);
   background: linear-gradient(135deg, #fde68a, #f59e0b);
   border: 3px solid #fff;
   border-radius: 18px;
@@ -1470,6 +1469,49 @@ body {
   box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
   animation: pulse 1.2s infinite;
 }
+
+.chess-help {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 0 2px;
+  color: #ffc4e8;
+  font-size: 13px;
+  font-weight: bold;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.chess-switch {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.25);
+  border: 2px solid #fff;
+  border-radius: 14px;
+  transition: background 0.15s;
+}
+
+.chess-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.chess-help[aria-checked='true'] .chess-switch { background: #10b981; }
+.chess-help[aria-checked='true'] .chess-switch::after { transform: translateX(22px); }
 
 .chess-hint:disabled {
   opacity: 0.6;

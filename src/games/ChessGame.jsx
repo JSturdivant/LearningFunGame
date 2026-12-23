@@ -13,6 +13,24 @@ const THINK_MS = 1000;
 const FINISH_MS = 2500;
 // Time to think before the light bulb offers any help.
 const HINT_WAIT_MS = 2500;
+
+// The "Help Me" choice is remembered on this device. Storage can be blocked
+// (e.g. private browsing), and then help just starts switched on.
+const HELP_KEY = 'chess-help';
+function loadHelp() {
+  try {
+    return localStorage.getItem(HELP_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+function saveHelp(on) {
+  try {
+    localStorage.setItem(HELP_KEY, on ? 'on' : 'off');
+  } catch {
+    // Not remembered, but the switch still works for this match.
+  }
+}
 const WIN_STARS = 3;
 
 const PIECES = {
@@ -93,6 +111,7 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
   const [over, setOver] = useState(null);
   const [promo, setPromo] = useState(null);
   const [asking, setAsking] = useState(null); // null | 'restart' | 'close'
+  const [helpOn, setHelpOn] = useState(loadHelp); // guide lines + light bulb
   const [hintOn, setHintOn] = useState(false);
   const [hintReadyPly, setHintReadyPly] = useState(null); // turn the bulb lit up
   const [hintUsedPly, setHintUsedPly] = useState(null); // turn it was last tapped
@@ -124,7 +143,7 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
   const myTurn = turn === PLAYER && !result;
   // Using a hint means no hint on the player's next turn (two plies later).
   const hintResting = myTurn && hintUsedPly !== null && ply === hintUsedPly + 2;
-  const hintReady = !!hint && !hintResting && hintReadyPly === ply;
+  const hintReady = helpOn && !!hint && !hintResting && hintReadyPly === ply;
   const pickedMoves = picked ? moves.filter((m) => m.from === picked) : [];
   const pickedPiece = picked && board.find((p) => p.square === picked);
 
@@ -164,10 +183,10 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
   }, [game, ply, turn, result, play]);
 
   useEffect(() => {
-    if (!hint || hintResting) return undefined;
+    if (!helpOn || !hint || hintResting) return undefined;
     const t = setTimeout(() => setHintReadyPly(ply), HINT_WAIT_MS);
     return () => clearTimeout(t);
-  }, [hint, hintResting, ply]);
+  }, [helpOn, hint, hintResting, ply]);
 
   // Leave the final position up for a moment before the big finish.
   useEffect(() => {
@@ -185,7 +204,7 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
       setPicked(null);
       setOops(inCheck
         ? 'Your king is in danger! Save the king first.'
-        : 'Oops, that piece can’t go there. Follow the lines!');
+        : `Oops, that piece can’t go there. ${helpOn ? 'Follow the lines!' : 'Try another square!'}`);
       return;
     }
     if (options[0].promotion) {
@@ -265,6 +284,12 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
     setHintUsedPly(ply);
   };
 
+  const toggleHelp = () => {
+    setHelpOn(!helpOn);
+    saveHelp(!helpOn);
+    setHintOn(false);
+  };
+
   const playAgain = () => {
     setGame(new Chess());
     setPly(0);
@@ -317,19 +342,22 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
   } else if (pickedPiece) message = ['✨', PIECES[pickedPiece.type].tip];
   else if (hintOn && hint) message = ['💡', hintText(hint)];
   else if (inCheck) message = ['🚨', 'Check! Keep your king safe!'];
-  else if (hintResting) message = ['😴', 'The light bulb is resting. You can do it!'];
+  else if (helpOn && hintResting) message = ['😴', 'The light bulb is resting. You can do it!'];
   else if (hintReady) message = ['👀', 'I see a good move! Tap 💡 to peek.'];
   else message = ['👸', 'Your turn! Drag a piece to move it.'];
 
   const hintMove = hintOn && !picked ? hint?.move : null;
-  const canDrop = over && pickedMoves.some((m) => m.to === over);
-  const targets = [...new Map(pickedMoves.map((m) => [m.to, m])).values()];
+  const guideMoves = helpOn ? pickedMoves : [];
+  const canDrop = over && guideMoves.some((m) => m.to === over);
+  const targets = [...new Map(guideMoves.map((m) => [m.to, m])).values()];
   const checkedKing = inCheck && board.find((p) => p.type === 'k' && p.color === turn).square;
 
   const squareClass = (sq, i) => {
     const classes = ['chess-square'];
     if ((i + Math.floor(i / 8)) % 2) classes.push('dark');
     if (dragging && canDrop && sq === over) classes.push('over');
+    // Without help, mark the square under the finger whether it's allowed or not.
+    else if (dragging && !helpOn && sq === over) classes.push('picked');
     else if (sq === picked) classes.push('picked');
     else if (hintMove && (sq === hintMove.from || sq === hintMove.to)) classes.push('hint');
     else if (sq === checkedKing) classes.push('check');
@@ -391,7 +419,7 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
             </div>
 
             <svg className="chess-lines" viewBox="0 0 8 8" aria-hidden="true">
-              {linesFor(pickedMoves).map((d) => <path key={d} d={d} />)}
+              {linesFor(guideMoves).map((d) => <path key={d} d={d} />)}
               {targets.map((m) => (
                 <circle
                   key={m.to}
@@ -466,9 +494,17 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
         <div className="chess-player">
           <span className={`chess-avatar ${myTurn ? 'active' : ''}`}>👸</span>
           <TakenRow pieces={taken.w} color="b" />
-          <button className="chess-hint" onClick={showHint} disabled={!hintReady || !!promo || !!asking} aria-label="Hint">
-            💡
-          </button>
+          <div className="chess-tools">
+            {helpOn && (
+              <button className="chess-hint" onClick={showHint} disabled={!hintReady || !!promo || !!asking} aria-label="Hint">
+                💡
+              </button>
+            )}
+            <button className="chess-help" role="switch" aria-checked={helpOn} onClick={toggleHelp}>
+              Help Me
+              <span className="chess-switch" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
