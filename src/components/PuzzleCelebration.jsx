@@ -65,7 +65,16 @@ function PrincessShow() {
 
 const STAGES = { rainbow: RainbowShow, unicorn: UnicornShow, princess: PrincessShow };
 
-export default function PuzzleCelebration({ kind, stars, isLast, onNext, onHome }) {
+export default function PuzzleCelebration({
+  kind,
+  stars,
+  isLast,
+  onNext,
+  onHome,
+  banner = '🧩 PUZZLE DONE! 🧩',
+  subtitle,
+  nextLabel = isLast ? '✨ All Done! ✨' : 'Next Puzzle ➡️',
+}) {
   const show = PUZZLE_SHOWS[kind];
   const floaters = useMemo(() => {
     if (!show) return [];
@@ -99,17 +108,17 @@ export default function PuzzleCelebration({ kind, stars, isLast, onNext, onHome 
           {f.emoji}
         </span>
       ))}
-      <div className="reward-banner">🧩 PUZZLE DONE! 🧩</div>
+      <div className="reward-banner">{banner}</div>
       <Stage />
       <div className="reward-title">{show.title}</div>
-      <div className="reward-subtitle">{show.subtitle}</div>
+      <div className="reward-subtitle">{subtitle ?? show.subtitle}</div>
       <div className="pc-stars">⭐ {stars}</div>
       <div className="end-buttons">
         <button className="btn-end-home" onClick={onHome} aria-label="Back to menu">
           🏠
         </button>
         <button className="btn-play-again" onClick={onNext}>
-          {isLast ? '✨ All Done! ✨' : 'Next Puzzle ➡️'}
+          {nextLabel}
         </button>
       </div>
     </div>

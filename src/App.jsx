@@ -9,6 +9,7 @@ import SentenceGame from './games/SentenceGame';
 import CountingGame from './games/CountingGame';
 import MathGame from './games/MathGame';
 import CrosswordGame from './games/CrosswordGame';
+import ChessGame from './games/ChessGame';
 
 // A big "treat" reward appears every TREAT_EVERY stars — roughly every
 // 2-5 minutes of play depending on the game.
@@ -20,6 +21,7 @@ const GAMES = {
   counting: CountingGame,
   math: MathGame,
   crossword: CrosswordGame,
+  chess: ChessGame,
 };
 
 export default function App() {
