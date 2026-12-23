@@ -70,6 +70,7 @@ function tieReason(game) {
 }
 
 function TakenRow({ pieces, color }) {
+  if (!pieces.length) return null;
   return (
     <div className="chess-taken">
       {pieces.map((type, i) => (
@@ -89,6 +90,7 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
   const [dragging, setDragging] = useState(false);
   const [over, setOver] = useState(null);
   const [promo, setPromo] = useState(null);
+  const [asking, setAsking] = useState(null); // null | 'restart' | 'close'
   const [hintOn, setHintOn] = useState(false);
   const [oops, setOops] = useState(null);
   const [phase, setPhase] = useState('play'); // 'play' | 'won' | 'lost' | 'tie'
@@ -199,7 +201,7 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
   };
 
   const handleDown = (ev) => {
-    if (!myTurn || promo || dragRef.current || ev.button !== 0) return;
+    if (!myTurn || promo || asking || dragRef.current || ev.button !== 0) return;
     const sq = squareAt(ev);
     const piece = board.find((p) => p.square === sq);
     if (piece?.color === PLAYER) {
@@ -256,10 +258,20 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
     setTaken({ w: [], b: [] });
     setPicked(null);
     setPromo(null);
+    setAsking(null);
     setHintOn(false);
     setOops(null);
     setSessionStars(0);
     setPhase('play');
+  };
+
+  // Double-check before throwing away a match that's under way.
+  const leaveMatch = (how) => {
+    if (ply > 0 && !result) {
+      setPicked(null);
+      setAsking(how);
+    } else if (how === 'restart') playAgain();
+    else onHome();
   };
 
   if (phase === 'lost' || phase === 'tie') {
@@ -327,7 +339,7 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
           stars={totalStars}
           progressText={myTurn ? 'Your turn' : 'Kitty’s turn'}
           title="👑 Chess"
-          onHome={onHome}
+          onHome={() => leaveMatch('close')}
         />
 
         <div className={`chess-message ${inCheck && myTurn ? 'alert' : ''}`} aria-live="polite">
@@ -338,6 +350,14 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
         <div className="chess-player">
           <span className={`chess-avatar ${turn !== PLAYER ? 'active' : ''}`}>😺</span>
           <TakenRow pieces={taken.b} color="w" />
+          <div className="chess-tools">
+            <button className="chess-tool" onClick={() => leaveMatch('restart')} aria-label="Restart match">
+              🔄
+            </button>
+            <button className="chess-tool" onClick={() => leaveMatch('close')} aria-label="Close match">
+              ✖️
+            </button>
+          </div>
         </div>
 
         <div className="chess-frame">
@@ -406,13 +426,30 @@ export default function ChessGame({ onHome, onStar, totalStars }) {
                 </div>
               </div>
             )}
+
+            {asking && !result && (
+              <div className="chess-promo" role="dialog" aria-label="End this match?">
+                {asking === 'restart' ? 'Start a new match?' : 'Stop playing this match?'}
+                <div className="chess-promo-row">
+                  <button className="chess-answer" onClick={() => setAsking(null)}>
+                    ▶️ Keep playing
+                  </button>
+                  <button
+                    className="chess-answer end"
+                    onClick={asking === 'restart' ? playAgain : onHome}
+                  >
+                    {asking === 'restart' ? '🔄 Restart' : '✖️ Close'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
         <div className="chess-player">
           <span className={`chess-avatar ${myTurn ? 'active' : ''}`}>👸</span>
           <TakenRow pieces={taken.w} color="b" />
-          <button className="chess-hint" onClick={showHint} disabled={!hint || !!promo} aria-label="Hint">
+          <button className="chess-hint" onClick={showHint} disabled={!hint || !!promo || !!asking} aria-label="Hint">
             💡
           </button>
         </div>
