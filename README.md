@@ -28,8 +28,8 @@ Pick a game from the welcome screen:
   piece to see lines to every square it can move to, then drag it there (or tap
   the square). Only legal moves are allowed. The 💡 button lights up when there
   is a good capture, check, or checkmate, but only after a short pause to think,
-  and never two turns in a row. Winning ends with a big
-  celebration. 🔄 restarts the match and ✖️ closes it. Rules come from [chess.js](https://github.com/jhlywa/chess.js);
+  and never two turns in a row. The **Help Me** switch turns the lines and the 💡
+  off for playing without help. Winning ends with a big celebration. 🔄 restarts the match and ✖️ closes it. Rules come from [chess.js](https://github.com/jhlywa/chess.js);
   the kitty's skill level and the hints live in `src/utils/chessBrain.js`.
 
 All games award gold stars, with mini celebrations along the way and a big
