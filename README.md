@@ -28,7 +28,7 @@ Pick a game from the welcome screen:
   piece to see lines to every square it can move to, then drag it there (or tap
   the square). Only legal moves are allowed. The 💡 button lights up when there
   is a good capture, check, or checkmate, and winning ends with a big
-  celebration. Rules come from [chess.js](https://github.com/jhlywa/chess.js);
+  celebration. 🔄 restarts the match and ✖️ closes it. Rules come from [chess.js](https://github.com/jhlywa/chess.js);
   the kitty's skill level and the hints live in `src/utils/chessBrain.js`.
 
 All games award gold stars, with mini celebrations along the way and a big
